@@ -386,7 +386,7 @@
       </div>
       <hr class="sep">
       <div class="lbl-nota-necesaria" id="lbl-nota-necesaria">
-        Nota necesaria en el Examen para aprobar (40): —
+        Nota necesaria en el Examen para aprobar (4.0): —
       </div>
     </fieldset>
 
@@ -466,8 +466,8 @@
         return makeFrac(BigInt(digits), den);
       }
 
-      function redondearNota(valor) {
-        return Math.floor(valor + 0.5 + 1e-9);
+      function estaAprobado(valor) {
+        return Number(valor.toFixed(2)) >= 3.95;
       }
 
       function formatearPorcentaje(valor) {
@@ -638,7 +638,7 @@
             const txtNota = fila.inputNota.value.trim();
             let nota;
             if (!txtNota) {
-              nota = makeFrac(10n, 1n);
+              nota = makeFrac(10n, 10n);
             } else {
               if (!/^\d+$/.test(txtNota)) {
                 this.elLblPromedio.textContent = `Promedio ${this.titulo}: Error en nota`;
@@ -653,7 +653,7 @@
                 this.elLblInfoExtra.textContent = "Las notas deben ser enteros entre 10 y 70.";
                 return { promedio: null, porcentaje: fracToNumber(sumaPorcentajes), valido: false };
               }
-              nota = makeFrac(BigInt(notaInt), 1n);
+              nota = makeFrac(BigInt(notaInt), 10n);
             }
 
             sumaPorcentajes = addFrac(sumaPorcentajes, porc);
@@ -688,25 +688,21 @@
           }
 
           const promedioExacto = fracToNumber(divFrac(sumaPonderada, sumaPorcentajes));
-          const promedioMostrar = redondearNota(promedioExacto);
-          this.elLblPromedio.textContent = `Promedio ${this.titulo}: ${promedioMostrar}`;
-          this.elLblPromedio.style.color = promedioMostrar >= 40 ? COLOR_OK : COLOR_ERR;
+          this.elLblPromedio.textContent = `Promedio ${this.titulo}: ${promedioExacto.toFixed(2)}`;
+          this.elLblPromedio.style.color = estaAprobado(promedioExacto) ? COLOR_OK : COLOR_ERR;
 
           if (!esCienExacto) {
             const restante = 100.0 - sumaPctFloat;
             const acumulado = fracToNumber(divFrac(sumaPonderada, makeFrac(100n, 1n)));
-            const notaNecesaria = (40.0 - acumulado) / (restante / 100.0);
+            const notaNecesaria = (4.0 - acumulado) / (restante / 100.0);
             const restanteTxt = formatearResumenPorcentaje(restante);
 
-            if (notaNecesaria <= 10.0) {
-              const acumTxt = formatearResumenPorcentaje(acumulado);
-              this.elLblInfoExtra.textContent = `Ya aprobaste esta sección (acumulado: ${acumTxt} pts).`;
-            } else if (notaNecesaria > 70.0) {
-              const necInt = Math.ceil(notaNecesaria - 1e-9);
-              this.elLblInfoExtra.textContent = `Necesitas un ${necInt} en el ${restanteTxt}% restante (inalcanzable).`;
+            if (notaNecesaria <= 1.0 + 1e-9) {
+              this.elLblInfoExtra.textContent = `Ya aprobaste esta sección (acumulado: ${acumulado.toFixed(2)} pts).`;
+            } else if (notaNecesaria > 7.0 + 1e-9) {
+              this.elLblInfoExtra.textContent = `Necesitas un ${notaNecesaria.toFixed(2)} en el ${restanteTxt}% restante (inalcanzable).`;
             } else {
-              const necInt = Math.ceil(notaNecesaria - 1e-9);
-              this.elLblInfoExtra.textContent = `Necesitas un ${necInt} en el ${restanteTxt}% restante para el 40.`;
+              this.elLblInfoExtra.textContent = `Necesitas un ${notaNecesaria.toFixed(2)} en el ${restanteTxt}% restante para el 4.0.`;
             }
           } else {
             this.elLblInfoExtra.textContent = "100% de la sección evaluada.";
@@ -790,7 +786,7 @@
           }
           return {
             notaPres: resT.promedio,
-            detalle: `Teoría (100%): ${redondearNota(resT.promedio)}`
+            detalle: `Teoría (100%): ${resT.promedio.toFixed(2)}`
           };
         }
 
@@ -811,8 +807,8 @@
           };
         }
 
-        const txtT = (resT.valido && resT.promedio !== null) ? String(redondearNota(resT.promedio)) : "—";
-        const txtL = (resL.valido && resL.promedio !== null) ? String(redondearNota(resL.promedio)) : "—";
+        const txtT = (resT.valido && resT.promedio !== null) ? resT.promedio.toFixed(2) : "—";
+        const txtL = (resL.valido && resL.promedio !== null) ? resL.promedio.toFixed(2) : "—";
         const detalle = `Teoría (${formatearG(pesoT)}%): ${txtT}  |  Lab (${formatearG(pesoL)}%): ${txtL}`;
 
         if (resT.valido && resL.valido && resT.promedio !== null && resL.promedio !== null) {
@@ -835,9 +831,8 @@
             lblNotaFinal.textContent = "Promedio Final: —";
             lblNotaFinal.style.color = COLOR_TEXT;
           } else {
-            const finalMostrar = redondearNota(notaPres);
-            const aprobado = finalMostrar >= 40;
-            lblNotaFinal.textContent = `Promedio Final: ${finalMostrar} (${aprobado ? "APROBADO" : "REPROBADO"})`;
+            const aprobado = estaAprobado(notaPres);
+            lblNotaFinal.textContent = `Promedio Final: ${notaPres.toFixed(2)} (${aprobado ? "APROBADO" : "REPROBADO"})`;
             lblNotaFinal.style.color = aprobado ? COLOR_OK : COLOR_ERR;
           }
           return;
@@ -864,7 +859,7 @@
         lblPesoPres.style.color = COLOR_MUTED;
 
         if (notaPres === null) {
-          lblNotaNecesaria.textContent = "Nota necesaria en el Examen para aprobar (40): revisa tus notas arriba.";
+          lblNotaNecesaria.textContent = "Nota necesaria en el Examen para aprobar (4.0): revisa tus notas arriba.";
           lblNotaNecesaria.style.color = COLOR_MUTED;
           lblResumenDetalle.textContent = detalle;
           lblResumenDetalle.style.color = COLOR_TEXT;
@@ -873,33 +868,32 @@
           return;
         }
 
-        const notaNecesaria = (40.0 - notaPres * (pesoPres / 100.0)) / (pesoEx / 100.0);
-        const necesariaInt = Math.ceil(notaNecesaria - 1e-9);
+        const notaNecesaria = (4.0 - notaPres * (pesoPres / 100.0)) / (pesoEx / 100.0);
 
-        if (notaNecesaria <= 10.0) {
-          lblNotaNecesaria.textContent = "Nota necesaria en Examen: 10 (Ya apruebas incluso con la nota mínima)";
+        if (notaNecesaria <= 1.0 + 1e-9) {
+          lblNotaNecesaria.textContent = "Nota necesaria en Examen: 1.00 (Ya apruebas incluso con la nota mínima)";
           lblNotaNecesaria.style.color = COLOR_OK;
-        } else if (notaNecesaria > 70.0) {
-          lblNotaNecesaria.textContent = `Nota necesaria en Examen: ${necesariaInt} (Inalcanzable, nota máxima es 70)`;
+        } else if (notaNecesaria > 7.0 + 1e-9) {
+          lblNotaNecesaria.textContent = `Nota necesaria en Examen: ${notaNecesaria.toFixed(2)} (Inalcanzable, nota máxima es 7.0)`;
           lblNotaNecesaria.style.color = COLOR_ERR;
         } else {
-          lblNotaNecesaria.textContent = `Nota necesaria en el Examen para aprobar (40): ${necesariaInt}`;
-          lblNotaNecesaria.style.color = necesariaInt <= 40 ? COLOR_OK : COLOR_WARN;
+          lblNotaNecesaria.textContent = `Nota necesaria en el Examen para aprobar (4.0): ${notaNecesaria.toFixed(2)}`;
+          lblNotaNecesaria.style.color = notaNecesaria <= 4.0 + 1e-9 ? COLOR_OK : COLOR_WARN;
         }
 
-        lblResumenDetalle.textContent = `Presentación (${formatearG(pesoPres)}%): ${redondearNota(notaPres)}  |  Examen (${formatearG(pesoEx)}%)`;
+        lblResumenDetalle.textContent = `Presentación (${formatearG(pesoPres)}%): ${notaPres.toFixed(2)}  |  Examen (${formatearG(pesoEx)}%)`;
         lblResumenDetalle.style.color = COLOR_TEXT;
 
         const txtNotaEx = inpNotaExamen.value.trim();
         if (!txtNotaEx) {
-          if (notaNecesaria <= 10.0) {
-            lblNotaFinal.textContent = "Requiere Examen: 10";
+          if (notaNecesaria <= 1.0 + 1e-9) {
+            lblNotaFinal.textContent = "Requiere Examen: 1.00";
             lblNotaFinal.style.color = COLOR_OK;
-          } else if (notaNecesaria > 70.0) {
-            lblNotaFinal.textContent = `Requiere Examen: ${necesariaInt}`;
+          } else if (notaNecesaria > 7.0 + 1e-9) {
+            lblNotaFinal.textContent = `Requiere Examen: ${notaNecesaria.toFixed(2)}`;
             lblNotaFinal.style.color = COLOR_ERR;
           } else {
-            lblNotaFinal.textContent = `Requiere Examen: ${necesariaInt}`;
+            lblNotaFinal.textContent = `Requiere Examen: ${notaNecesaria.toFixed(2)}`;
             lblNotaFinal.style.color = COLOR_INFO;
           }
           return;
@@ -911,17 +905,17 @@
           return;
         }
 
-        const notaEx = parseInt(txtNotaEx, 10);
-        if (notaEx < 10 || notaEx > 70) {
+        const notaExInt = parseInt(txtNotaEx, 10);
+        if (notaExInt < 10 || notaExInt > 70) {
           lblNotaFinal.textContent = "Nota de examen inválida (10 - 70)";
           lblNotaFinal.style.color = COLOR_ERR;
           return;
         }
 
+        const notaEx = notaExInt / 10.0;
         const notaFinal = notaPres * (pesoPres / 100.0) + notaEx * (pesoEx / 100.0);
-        const finalMostrar = redondearNota(notaFinal);
-        const aprobado = finalMostrar >= 40;
-        lblNotaFinal.textContent = `Promedio Final: ${finalMostrar} (${aprobado ? "APROBADO" : "REPROBADO"})`;
+        const aprobado = estaAprobado(notaFinal);
+        lblNotaFinal.textContent = `Promedio Final: ${notaFinal.toFixed(2)} (${aprobado ? "APROBADO" : "REPROBADO"})`;
         lblNotaFinal.style.color = aprobado ? COLOR_OK : COLOR_ERR;
       }
 
