@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculadora de Promedios Universitarios</title>
+  <style>
+    :root {
+      --bg-page: #ecebe8;
+      --bg-card: #f7f7f5;
+      --bg-input: #ffffff;
+      --border-card: #c8c6c0;
+      --border-input: #b8b6b0;
+      --border-focus: #1f618d;
+      --text-main: #222222;
+      --text-muted: #555555;
+      --text-placeholder: #888888;
+      --color-ok: #1e8449;
+      --color-err: #c0392b;
+      --color-warn: #d35400;
+      --color-info: #1f618d;
+      --btn-bg: #e4e2dd;
+      --btn-hover: #d7d4cd;
+      --btn-border: #b3b0a9;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+      font-size: 14px;
+      color: var(--text-main);
+      background-color: var(--bg-page);
+      line-height: 1.4;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: max-width 0.15s ease;
+    }
+
+    .app-container.con-lab {
+      max-width: 940px;
+    }
+
+    .page-title {
+      margin: 0 0 2px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-main);
+      text-align: center;
+    }
+
+    fieldset.card {
+      margin: 0;
+      padding: 12px 14px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 6px;
+      min-width: 0;
+    }
+
+    fieldset.card > legend {
+      padding: 0 8px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: var(--text-main);
+    }
+
+    /* Barra superior */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .checks-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      user-select: none;
+      font-weight: 500;
+    }
+
+    .check-label input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--color-info);
+      cursor: pointer;
+    }
+
+    .pesos-lab-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .inline-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Inputs y botones */
+    input.campo {
+      width: 100%;
+      padding: 6px 8px;
+      font-family: inherit;
+      font-size: 14px;
+      color: #111111;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-input);
+      border-radius: 4px;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input.campo:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 2px rgba(31, 97, 141, 0.16);
+    }
+
+    input.campo::placeholder {
+      color: var(--text-placeholder);
+      opacity: 1;
+    }
+
+    input.campo-sm {
+      width: 64px;
+    }
+
+    input.campo-md {
+      width: 74px;
+    }
+
+    button.btn {
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-main);
+      background-color: var(--btn-bg);
+      border: 1px solid var(--btn-border);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+
+    button.btn:hover {
+      background-color: var(--btn-hover);
+    }
+
+    button.btn:active {
+      transform: translateY(0.5px);
+    }
+
+    button.btn-delete {
+      padding: 5px 0;
+      width: 100%;
+      font-size: 13px;
+      line-height: 1.2;
+    }
+
+    /* Panel central */
+    .secciones-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .app-container.con-lab .secciones-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .tabla-header,
+    .fila-evaluacion {
+      display: grid;
+      grid-template-columns: 82px 1fr 1fr 36px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .tabla-header {
+      margin-bottom: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .tabla-header span:nth-child(2),
+    .tabla-header span:nth-child(3) {
+      text-align: center;
+    }
+
+    .contenedor-filas {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .fila-label {
+      font-size: 13.5px;
+      white-space: nowrap;
+    }
+
+    .btn-agregar-wrap {
+      margin-top: 10px;
+      margin-bottom: 10px;
+    }
+
+    hr.sep {
+      border: none;
+      border-top: 1px solid #d5d3cd;
+      margin: 8px 0;
+    }
+
+    .lbl-porcentaje {
+      font-size: 13px;
+      margin-bottom: 3px;
+    }
+
+    .lbl-promedio {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .lbl-info-extra {
+      font-size: 12px;
+      font-style: italic;
+      color: var(--text-muted);
+      min-height: 16px;
+    }
+
+    /* Examen */
+    .examen-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 18px;
+    }
+
+    .lbl-peso-pres {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .lbl-nota-necesaria {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--color-info);
+    }
+
+    /* Resultado final */
+    .resultado-final {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+    }
+
+    .lbl-resumen-detalle {
+      font-size: 14px;
+    }
+
+    .lbl-nota-final {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    /* Responsive móvil */
+    @media (max-width: 740px) {
+      body {
+        padding: 10px;
+      }
+
+      .app-container.con-lab .secciones-grid {
+        grid-template-columns: 1fr;
+      }
+
+      fieldset.card {
+        padding: 10px 10px 12px;
+      }
+
+      .tabla-header,
+      .fila-evaluacion {
+        grid-template-columns: 64px 1fr 1fr 34px;
+        gap: 6px;
+      }
+
+      input.campo {
+        min-height: 38px;
+        font-size: 15px;
+      }
+
+      button.btn {
+        min-height: 38px;
+      }
+
+      button.btn-delete {
+        min-height: 38px;
+      }
+
+      .lbl-nota-final {
+        font-size: 16.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-container" id="app-container">
+    <h1 class="page-title">Calculadora de Promedios Universitarios</h1>
+
+    <!-- Configuración del Ramo -->
+    <fieldset class="card">
+      <legend>Configuración del Ramo</legend>
+      <div class="top-bar">
+        <div class="checks-group">
+          <label class="check-label">
+            <input type="checkbox" id="chk-lab">
+            <span>Tiene Laboratorio</span>
+          </label>
+          <label class="check-label">
+            <input type="checkbox" id="chk-examen">
+            <span>Ramo con Examen</span>
+          </label>
+        </div>
+
+        <div class="pesos-lab-group hidden" id="grupo-pesos-lab">
+          <label class="inline-field">
+            <span>% Teoría:</span>
+            <input type="text" inputmode="decimal" autocomplete="off" class="campo campo-sm" id="inp-peso-teoria" value="70">
+          </label>
+          <label class="inline-field">
+            <span>% Lab:</span>
+            <input type="text" inputmode="decimal" autocomplete="off" class="campo campo-sm" id="inp-peso-lab" value="30">
+          </label>
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- Secciones Teoría y Laboratorio -->
+    <div class="secciones-grid">
+      <fieldset class="card" id="panel-teoria"></fieldset>
+      <fieldset class="card hidden" id="panel-lab"></fieldset>
+    </div>
+
+    <!-- Examen Final -->
+    <fieldset class="card hidden" id="panel-examen">
+      <legend>Cálculo de Examen Final</legend>
+      <div class="examen-top">
+        <label class="inline-field">
+          <strong>Ponderación Examen (%):</strong>
+          <input type="text" inputmode="decimal" autocomplete="off" class="campo campo-sm" id="inp-peso-examen" value="40">
+        </label>
+        <span class="lbl-peso-pres" id="lbl-peso-pres">(Presentación vale 60%)</span>
+        <label class="inline-field">
+          <span>Nota Examen (opcional):</span>
+          <input type="text" inputmode="decimal" autocomplete="off" class="campo campo-md" id="inp-nota-examen" value="" placeholder="10-70">
+        </label>
+      </div>
+      <hr class="sep">
+      <div class="lbl-nota-necesaria" id="lbl-nota-necesaria">
+        Nota necesaria en el Examen para aprobar (40): —
+      </div>
+    </fieldset>
+
+    <!-- Resultado Final -->
+    <fieldset class="card">
+      <legend>Resultado Final del Ramo</legend>
+      <div class="resultado-final">
+        <div class="lbl-resumen-detalle" id="lbl-resumen-detalle">Teoría: —</div>
+        <div class="lbl-nota-final" id="lbl-nota-final">Promedio Final: —</div>
+      </div>
+    </fieldset>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const COLOR_OK = "#1e8449";
+      const COLOR_ERR = "#c0392b";
+      const COLOR_WARN = "#d35400";
+      const COLOR_INFO = "#1f618d";
+      const COLOR_TEXT = "#222222";
+      const COLOR_MUTED = "#555555";
+      const COLOR_SUB = "#333333";
+
+      // Aritmética racional exacta con BigInt para evitar errores de punto flotante
+      function gcd(a, b) {
+        a = a < 0n ? -a : a;
+        b = b < 0n ? -b : b;
+        while (b !== 0n) {
+          const t = a % b;
+          a = b;
+          b = t;
+        }
+        return a;
+      }
+
+      function makeFrac(num, den = 1n) {
+        if (den === 0n) throw new Error("División por cero");
+        if (den < 0n) {
+          num = -num;
+          den = -den;
+        }
+        const g = gcd(num, den);
+        return { num: num / g, den: den / g };
+      }
+
+      function addFrac(a, b) {
+        return makeFrac(a.num * b.den + b.num * a.den, a.den * b.den);
+      }
+
+      function mulFrac(a, b) {
+        return makeFrac(a.num * b.num, a.den * b.den);
+      }
+
+      function divFrac(a, b) {
+        return makeFrac(a.num * b.den, a.den * b.num);
+      }
+
+      function fracToNumber(f) {
+        // Escalar para mantener alta precisión incluso con BigInt grandes
+        const scale = 1000000000000n;
+        const scaled = (f.num * scale) / f.den;
+        return Number(scaled) / 1e12;
+      }
+
+      function parseFracDecimal(texto) {
+        const clean = texto.trim().replace(",", ".");
+        if (!/^(\d+\.?\d*|\.\d+)$/.test(clean)) {
+          throw new Error("Número inválido");
+        }
+        const parts = clean.split(".");
+        const intPart = parts[0] || "0";
+        const decPart = parts[1] || "";
+        const digits = intPart + decPart;
+        const den = 10n ** BigInt(decPart.length);
+        return makeFrac(BigInt(digits), den);
+      }
+
+      function redondearNota(valor) {
+        return Math.floor(valor + 0.5 + 1e-9);
+      }
+
+      function formatearPorcentaje(valor) {
+        const txt = valor.toFixed(3).replace(/\.?0+$/, "");
+        return txt === "" ? "0" : txt;
+      }
+
+      function formatearResumenPorcentaje(valor) {
+        const txt = valor.toFixed(2).replace(/\.?0+$/, "");
+        return txt === "" ? "0" : txt;
+      }
+
+      function formatearG(valor) {
+        const txt = valor.toFixed(6).replace(/\.?0+$/, "");
+        return txt === "" ? "0" : txt;
+      }
+
+      class SeccionEvaluaciones {
+        constructor(container, titulo, onChange) {
+          this.container = container;
+          this.titulo = titulo;
+          this.onChange = onChange;
+          this.filas = [];
+
+          this._renderBase();
+          for (let i = 0; i < 3; i++) {
+            this.agregarFila(false);
+          }
+        }
+
+        _renderBase() {
+          this.container.innerHTML = `
+            <legend>${this.titulo}</legend>
+            <div class="tabla-header">
+              <span>Evaluación</span>
+              <span>Nota (10-70)</span>
+              <span>Ponderación (%)</span>
+              <span></span>
+            </div>
+            <div class="contenedor-filas"></div>
+            <div class="btn-agregar-wrap">
+              <button type="button" class="btn btn-agregar">+ Agregar nota</button>
+            </div>
+            <hr class="sep">
+            <div class="lbl-porcentaje">Porcentaje asignado: 100%</div>
+            <div class="lbl-promedio">Promedio ${this.titulo}: —</div>
+            <div class="lbl-info-extra"></div>
+          `;
+
+          this.elContenedorFilas = this.container.querySelector(".contenedor-filas");
+          this.elBtnAgregar = this.container.querySelector(".btn-agregar");
+          this.elLblPorcentaje = this.container.querySelector(".lbl-porcentaje");
+          this.elLblPromedio = this.container.querySelector(".lbl-promedio");
+          this.elLblInfoExtra = this.container.querySelector(".lbl-info-extra");
+
+          this.elBtnAgregar.addEventListener("click", () => this.agregarFila(true));
+        }
+
+        _porcentajeEquitativoTexto() {
+          const n = BigInt(Math.max(1, this.filas.length));
+          return formatearPorcentaje(fracToNumber(makeFrac(100n, n)));
+        }
+
+        _actualizarPlaceholdersPorcentaje() {
+          const textoEq = this._porcentajeEquitativoTexto();
+          for (const fila of this.filas) {
+            fila.inputPorc.placeholder = textoEq;
+          }
+        }
+
+        _renumerarFilas() {
+          this.filas.forEach((fila, idx) => {
+            fila.lblNum.textContent = `Nota ${idx + 1}:`;
+          });
+        }
+
+        agregarFila(notificar = true) {
+          const rowEl = document.createElement("div");
+          rowEl.className = "fila-evaluacion";
+
+          const lblNum = document.createElement("span");
+          lblNum.className = "fila-label";
+
+          const inputNota = document.createElement("input");
+          inputNota.type = "text";
+          inputNota.inputMode = "decimal";
+          inputNota.autocomplete = "off";
+          inputNota.className = "campo";
+          inputNota.placeholder = "10";
+
+          const inputPorc = document.createElement("input");
+          inputPorc.type = "text";
+          inputPorc.inputMode = "decimal";
+          inputPorc.autocomplete = "off";
+          inputPorc.className = "campo";
+
+          const btnDel = document.createElement("button");
+          btnDel.type = "button";
+          btnDel.className = "btn btn-delete";
+          btnDel.textContent = "✕";
+          btnDel.title = "Eliminar nota";
+
+          rowEl.appendChild(lblNum);
+          rowEl.appendChild(inputNota);
+          rowEl.appendChild(inputPorc);
+          rowEl.appendChild(btnDel);
+
+          const fila = { rowEl, lblNum, inputNota, inputPorc };
+
+          inputNota.addEventListener("input", () => this.onChange());
+          inputPorc.addEventListener("input", () => this.onChange());
+          btnDel.addEventListener("click", () => this.eliminarFila(fila));
+
+          this.elContenedorFilas.appendChild(rowEl);
+          this.filas.push(fila);
+          this._renumerarFilas();
+          this._actualizarPlaceholdersPorcentaje();
+
+          if (notificar) {
+            this.onChange();
+          }
+        }
+
+        eliminarFila(filaObjetivo) {
+          if (this.filas.length <= 1) {
+            const unica = this.filas[0];
+            unica.inputNota.value = "";
+            unica.inputPorc.value = "";
+            this._actualizarPlaceholdersPorcentaje();
+            this.onChange();
+            return;
+          }
+
+          const idx = this.filas.indexOf(filaObjetivo);
+          if (idx !== -1) {
+            this.filas.splice(idx, 1);
+            filaObjetivo.rowEl.remove();
+          }
+
+          this._renumerarFilas();
+          this._actualizarPlaceholdersPorcentaje();
+          this.onChange();
+        }
+
+        calcular() {
+          const nFilas = BigInt(Math.max(1, this.filas.length));
+          const pesoEquitativo = makeFrac(100n, nFilas);
+          let sumaPonderada = makeFrac(0n, 1n);
+          let sumaPorcentajes = makeFrac(0n, 1n);
+
+          for (const fila of this.filas) {
+            const txtPorc = fila.inputPorc.value.trim();
+            let porc;
+            if (!txtPorc) {
+              porc = pesoEquitativo;
+            } else {
+              try {
+                porc = parseFracDecimal(txtPorc);
+                if (porc.num < 0n) throw new Error("Negativo");
+              } catch {
+                this.elLblPromedio.textContent = `Promedio ${this.titulo}: Error en %`;
+                this.elLblPromedio.style.color = COLOR_ERR;
+                this.elLblInfoExtra.textContent = "Revisa que los porcentajes sean números válidos.";
+                return { promedio: null, porcentaje: 0, valido: false };
+              }
+            }
+
+            const txtNota = fila.inputNota.value.trim();
+            let nota;
+            if (!txtNota) {
+              nota = makeFrac(10n, 1n);
+            } else {
+              if (!/^\d+$/.test(txtNota)) {
+                this.elLblPromedio.textContent = `Promedio ${this.titulo}: Error en nota`;
+                this.elLblPromedio.style.color = COLOR_ERR;
+                this.elLblInfoExtra.textContent = "Ingresa notas enteras válidas entre 10 y 70.";
+                return { promedio: null, porcentaje: fracToNumber(sumaPorcentajes), valido: false };
+              }
+              const notaInt = parseInt(txtNota, 10);
+              if (notaInt < 10 || notaInt > 70) {
+                this.elLblPromedio.textContent = `Promedio ${this.titulo}: Nota fuera de rango`;
+                this.elLblPromedio.style.color = COLOR_ERR;
+                this.elLblInfoExtra.textContent = "Las notas deben ser enteros entre 10 y 70.";
+                return { promedio: null, porcentaje: fracToNumber(sumaPorcentajes), valido: false };
+              }
+              nota = makeFrac(BigInt(notaInt), 1n);
+            }
+
+            sumaPorcentajes = addFrac(sumaPorcentajes, porc);
+            sumaPonderada = addFrac(sumaPonderada, mulFrac(nota, porc));
+          }
+
+          const sumaPctFloat = fracToNumber(sumaPorcentajes);
+          const esCienExacto = Math.abs(sumaPctFloat - 100.0) <= 0.15;
+
+          if (sumaPctFloat > 100.15) {
+            this.elLblPorcentaje.textContent = `Porcentaje asignado: ${formatearResumenPorcentaje(sumaPctFloat)}%`;
+            this.elLblPorcentaje.style.color = COLOR_ERR;
+            this.elLblPromedio.textContent = `Promedio ${this.titulo}: —`;
+            this.elLblPromedio.style.color = COLOR_ERR;
+            this.elLblInfoExtra.textContent = "⚠️ La suma de porcentajes supera el 100%.";
+            return { promedio: null, porcentaje: sumaPctFloat, valido: false };
+          }
+
+          if (esCienExacto) {
+            this.elLblPorcentaje.textContent = "Porcentaje asignado: 100%";
+            this.elLblPorcentaje.style.color = COLOR_OK;
+          } else {
+            this.elLblPorcentaje.textContent = `Porcentaje asignado: ${formatearResumenPorcentaje(sumaPctFloat)}%`;
+            this.elLblPorcentaje.style.color = COLOR_SUB;
+          }
+
+          if (sumaPorcentajes.num === 0n) {
+            this.elLblPromedio.textContent = `Promedio ${this.titulo}: —`;
+            this.elLblPromedio.style.color = COLOR_TEXT;
+            this.elLblInfoExtra.textContent = "La suma de porcentajes debe ser mayor a 0%.";
+            return { promedio: null, porcentaje: 0, valido: true };
+          }
+
+          const promedioExacto = fracToNumber(divFrac(sumaPonderada, sumaPorcentajes));
+          const promedioMostrar = redondearNota(promedioExacto);
+          this.elLblPromedio.textContent = `Promedio ${this.titulo}: ${promedioMostrar}`;
+          this.elLblPromedio.style.color = promedioMostrar >= 40 ? COLOR_OK : COLOR_ERR;
+
+          if (!esCienExacto) {
+            const restante = 100.0 - sumaPctFloat;
+            const acumulado = fracToNumber(divFrac(sumaPonderada, makeFrac(100n, 1n)));
+            const notaNecesaria = (40.0 - acumulado) / (restante / 100.0);
+            const restanteTxt = formatearResumenPorcentaje(restante);
+
+            if (notaNecesaria <= 10.0) {
+              const acumTxt = formatearResumenPorcentaje(acumulado);
+              this.elLblInfoExtra.textContent = `Ya aprobaste esta sección (acumulado: ${acumTxt} pts).`;
+            } else if (notaNecesaria > 70.0) {
+              const necInt = Math.ceil(notaNecesaria - 1e-9);
+              this.elLblInfoExtra.textContent = `Necesitas un ${necInt} en el ${restanteTxt}% restante (inalcanzable).`;
+            } else {
+              const necInt = Math.ceil(notaNecesaria - 1e-9);
+              this.elLblInfoExtra.textContent = `Necesitas un ${necInt} en el ${restanteTxt}% restante para el 40.`;
+            }
+          } else {
+            this.elLblInfoExtra.textContent = "100% de la sección evaluada.";
+          }
+
+          return {
+            promedio: promedioExacto,
+            porcentaje: esCienExacto ? 100.0 : sumaPctFloat,
+            valido: true
+          };
+        }
+      }
+
+      // Referencias DOM principales
+      const appContainer = document.getElementById("app-container");
+      const chkLab = document.getElementById("chk-lab");
+      const chkExamen = document.getElementById("chk-examen");
+      const grupoPesosLab = document.getElementById("grupo-pesos-lab");
+      const inpPesoTeoria = document.getElementById("inp-peso-teoria");
+      const inpPesoLab = document.getElementById("inp-peso-lab");
+      const panelTeoria = document.getElementById("panel-teoria");
+      const panelLab = document.getElementById("panel-lab");
+      const panelExamen = document.getElementById("panel-examen");
+      const inpPesoExamen = document.getElementById("inp-peso-examen");
+      const lblPesoPres = document.getElementById("lbl-peso-pres");
+      const inpNotaExamen = document.getElementById("inp-nota-examen");
+      const lblNotaNecesaria = document.getElementById("lbl-nota-necesaria");
+      const lblResumenDetalle = document.getElementById("lbl-resumen-detalle");
+      const lblNotaFinal = document.getElementById("lbl-nota-final");
+
+      let actualizandoPesos = false;
+
+      const seccionTeoria = new SeccionEvaluaciones(panelTeoria, "Teoría", recalcularTodo);
+      const seccionLab = new SeccionEvaluaciones(panelLab, "Laboratorio", recalcularTodo);
+
+      function sincronizarPesos(origen) {
+        if (actualizandoPesos) return;
+        actualizandoPesos = true;
+        try {
+          if (origen === "teoria") {
+            const raw = inpPesoTeoria.value.trim().replace(",", ".");
+            if (raw !== "" && !isNaN(Number(raw))) {
+              const val = Number(raw);
+              if (val >= 0 && val <= 100) {
+                inpPesoLab.value = formatearG(100 - val);
+              }
+            }
+          } else {
+            const raw = inpPesoLab.value.trim().replace(",", ".");
+            if (raw !== "" && !isNaN(Number(raw))) {
+              const val = Number(raw);
+              if (val >= 0 && val <= 100) {
+                inpPesoTeoria.value = formatearG(100 - val);
+              }
+            }
+          }
+        } finally {
+          actualizandoPesos = false;
+          recalcularTodo();
+        }
+      }
+
+      function actualizarVistaPaneles() {
+        const tieneLab = chkLab.checked;
+        const tieneExamen = chkExamen.checked;
+
+        appContainer.classList.toggle("con-lab", tieneLab);
+        grupoPesosLab.classList.toggle("hidden", !tieneLab);
+        panelLab.classList.toggle("hidden", !tieneLab);
+        panelExamen.classList.toggle("hidden", !tieneExamen);
+
+        recalcularTodo();
+      }
+
+      function calcularNotaPresentacion() {
+        const resT = seccionTeoria.calcular();
+
+        if (!chkLab.checked) {
+          if (!resT.valido || resT.promedio === null) {
+            return { notaPres: null, detalle: "Sin laboratorio" };
+          }
+          return {
+            notaPres: resT.promedio,
+            detalle: `Teoría (100%): ${redondearNota(resT.promedio)}`
+          };
+        }
+
+        const resL = seccionLab.calcular();
+        const rawT = inpPesoTeoria.value.trim().replace(",", ".");
+        const rawL = inpPesoLab.value.trim().replace(",", ".");
+        const pesoT = rawT === "" ? NaN : Number(rawT);
+        const pesoL = rawL === "" ? NaN : Number(rawL);
+
+        if (!Number.isFinite(pesoT) || !Number.isFinite(pesoL)) {
+          return { notaPres: null, detalle: "⚠️ Porcentajes Teoría/Lab inválidos." };
+        }
+
+        if (pesoT < 0 || pesoL < 0 || Math.abs((pesoT + pesoL) - 100.0) > 0.01) {
+          return {
+            notaPres: null,
+            detalle: `⚠️ Teoría (${formatearG(pesoT)}%) + Lab (${formatearG(pesoL)}%) debe sumar 100%.`
+          };
+        }
+
+        const txtT = (resT.valido && resT.promedio !== null) ? String(redondearNota(resT.promedio)) : "—";
+        const txtL = (resL.valido && resL.promedio !== null) ? String(redondearNota(resL.promedio)) : "—";
+        const detalle = `Teoría (${formatearG(pesoT)}%): ${txtT}  |  Lab (${formatearG(pesoL)}%): ${txtL}`;
+
+        if (resT.valido && resL.valido && resT.promedio !== null && resL.promedio !== null) {
+          const notaPres = resT.promedio * (pesoT / 100.0) + resL.promedio * (pesoL / 100.0);
+          return { notaPres, detalle };
+        }
+
+        return { notaPres: null, detalle };
+      }
+
+      function recalcularTodo() {
+        const { notaPres, detalle } = calcularNotaPresentacion();
+
+        // Modo sin examen
+        if (!chkExamen.checked) {
+          lblResumenDetalle.textContent = detalle;
+          lblResumenDetalle.style.color = COLOR_TEXT;
+
+          if (notaPres === null) {
+            lblNotaFinal.textContent = "Promedio Final: —";
+            lblNotaFinal.style.color = COLOR_TEXT;
+          } else {
+            const finalMostrar = redondearNota(notaPres);
+            const aprobado = finalMostrar >= 40;
+            lblNotaFinal.textContent = `Promedio Final: ${finalMostrar} (${aprobado ? "APROBADO" : "REPROBADO"})`;
+            lblNotaFinal.style.color = aprobado ? COLOR_OK : COLOR_ERR;
+          }
+          return;
+        }
+
+        // Modo con examen
+        const rawPesoEx = inpPesoExamen.value.trim().replace(",", ".");
+        const pesoEx = rawPesoEx === "" ? NaN : Number(rawPesoEx);
+
+        if (!Number.isFinite(pesoEx) || pesoEx <= 0 || pesoEx >= 100) {
+          lblPesoPres.textContent = "(% inválido)";
+          lblPesoPres.style.color = COLOR_ERR;
+          lblNotaNecesaria.textContent = "⚠️ Ingresa un porcentaje de examen entre 1% y 99%.";
+          lblNotaNecesaria.style.color = COLOR_ERR;
+          lblResumenDetalle.textContent = detalle;
+          lblResumenDetalle.style.color = COLOR_TEXT;
+          lblNotaFinal.textContent = "Promedio Final: —";
+          lblNotaFinal.style.color = COLOR_TEXT;
+          return;
+        }
+
+        const pesoPres = 100.0 - pesoEx;
+        lblPesoPres.textContent = `(Presentación vale ${formatearG(pesoPres)}%)`;
+        lblPesoPres.style.color = COLOR_MUTED;
+
+        if (notaPres === null) {
+          lblNotaNecesaria.textContent = "Nota necesaria en el Examen para aprobar (40): revisa tus notas arriba.";
+          lblNotaNecesaria.style.color = COLOR_MUTED;
+          lblResumenDetalle.textContent = detalle;
+          lblResumenDetalle.style.color = COLOR_TEXT;
+          lblNotaFinal.textContent = "Promedio Final: —";
+          lblNotaFinal.style.color = COLOR_TEXT;
+          return;
+        }
+
+        const notaNecesaria = (40.0 - notaPres * (pesoPres / 100.0)) / (pesoEx / 100.0);
+        const necesariaInt = Math.ceil(notaNecesaria - 1e-9);
+
+        if (notaNecesaria <= 10.0) {
+          lblNotaNecesaria.textContent = "Nota necesaria en Examen: 10 (Ya apruebas incluso con la nota mínima)";
+          lblNotaNecesaria.style.color = COLOR_OK;
+        } else if (notaNecesaria > 70.0) {
+          lblNotaNecesaria.textContent = `Nota necesaria en Examen: ${necesariaInt} (Inalcanzable, nota máxima es 70)`;
+          lblNotaNecesaria.style.color = COLOR_ERR;
+        } else {
+          lblNotaNecesaria.textContent = `Nota necesaria en el Examen para aprobar (40): ${necesariaInt}`;
+          lblNotaNecesaria.style.color = necesariaInt <= 40 ? COLOR_OK : COLOR_WARN;
+        }
+
+        lblResumenDetalle.textContent = `Presentación (${formatearG(pesoPres)}%): ${redondearNota(notaPres)}  |  Examen (${formatearG(pesoEx)}%)`;
+        lblResumenDetalle.style.color = COLOR_TEXT;
+
+        const txtNotaEx = inpNotaExamen.value.trim();
+        if (!txtNotaEx) {
+          if (notaNecesaria <= 10.0) {
+            lblNotaFinal.textContent = "Requiere Examen: 10";
+            lblNotaFinal.style.color = COLOR_OK;
+          } else if (notaNecesaria > 70.0) {
+            lblNotaFinal.textContent = `Requiere Examen: ${necesariaInt}`;
+            lblNotaFinal.style.color = COLOR_ERR;
+          } else {
+            lblNotaFinal.textContent = `Requiere Examen: ${necesariaInt}`;
+            lblNotaFinal.style.color = COLOR_INFO;
+          }
+          return;
+        }
+
+        if (!/^\d+$/.test(txtNotaEx)) {
+          lblNotaFinal.textContent = "Nota de examen inválida (10 - 70)";
+          lblNotaFinal.style.color = COLOR_ERR;
+          return;
+        }
+
+        const notaEx = parseInt(txtNotaEx, 10);
+        if (notaEx < 10 || notaEx > 70) {
+          lblNotaFinal.textContent = "Nota de examen inválida (10 - 70)";
+          lblNotaFinal.style.color = COLOR_ERR;
+          return;
+        }
+
+        const notaFinal = notaPres * (pesoPres / 100.0) + notaEx * (pesoEx / 100.0);
+        const finalMostrar = redondearNota(notaFinal);
+        const aprobado = finalMostrar >= 40;
+        lblNotaFinal.textContent = `Promedio Final: ${finalMostrar} (${aprobado ? "APROBADO" : "REPROBADO"})`;
+        lblNotaFinal.style.color = aprobado ? COLOR_OK : COLOR_ERR;
+      }
+
+      chkLab.addEventListener("change", actualizarVistaPaneles);
+      chkExamen.addEventListener("change", actualizarVistaPaneles);
+      inpPesoTeoria.addEventListener("input", () => sincronizarPesos("teoria"));
+      inpPesoLab.addEventListener("input", () => sincronizarPesos("lab"));
+      inpPesoExamen.addEventListener("input", recalcularTodo);
+      inpNotaExamen.addEventListener("input", recalcularTodo);
+
+      actualizarVistaPaneles();
+    })();
+  </script>
+</body>
+</html>
